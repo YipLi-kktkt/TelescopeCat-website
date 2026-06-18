@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cosmic Eye - The Ultimate Telescope Directory</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        space: {
+                            950: '#030712',
+                            900: '#0b0f19',
+                            800: '#111827',
+                            700: '#1f2937',
+                        },
+                        cosmic: {
+                            cyan: '#06b6d4',
+                            purple: '#a855f7',
+                            blue: '#3b82f6',
+                            gold: '#fbbf24',
+                        }
+                    },
+                    backgroundImage: {
+                        'cosmic-gradient': 'linear-gradient(to right, #06b6d4, #3b82f6, #a855f7)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b0f19;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1f2937;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3b82f6;
+        }
+        
+        /* Starfield absolute background */
+        #starfield {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+        
+        /* Card Glow Hover Effects */
+        .telescope-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .telescope-card::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            padding: 1px;
+            background: linear-gradient(to bottom right, rgba(6, 182, 212, 0.4), transparent, rgba(168, 85, 247, 0.4));
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+            opacity: 0.5;
+            transition: opacity 0.3s;
+        }
+        .telescope-card:hover::after {
+            opacity: 1;
+        }
+        .telescope-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 30px -10px rgba(59, 130, 246, 0.3);
+        }
+    </style>
+</head>
+<body class="bg-space-950 text-gray-100 font-sans min-h-full relative flex flex-col overflow-x-hidden">
+
+    <!-- Starfield Canvas -->
+    <canvas id="starfield"></canvas>
+
+    <!-- Top Navigation / Header -->
+    <header class="relative z-10 border-b border-gray-800/80 bg-space-900/60 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="p-2 bg-gradient-to-tr from-cosmic-cyan to-cosmic-purple rounded-xl shadow-lg shadow-cosmic-blue/20">
+                    <!-- Cosmic Star/Compass SVG -->
+                    <svg class="w-6 h-6 text-white animate-spin-slow" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-11.314l.707.707m11.314 11.314l.707.707M12 5a7 7 0 100 14 7 7 0 000-14z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-wider bg-clip-text text-transparent bg-cosmic-gradient">COSMIC EYE</h1>
+                    <p class="text-[10px] text-gray-400 uppercase tracking-widest">Global Observatory Network</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                <!-- Ambient Cosmic Sound Control -->
+                <button id="ambient-toggle" class="flex items-center space-x-2 px-3 py-1.5 rounded-full border border-gray-800 bg-space-950/80 hover:bg-space-800 text-xs text-gray-400 transition-all hover:text-white" title="Enable Ambient Cosmic Hum">
+                    <span class="relative flex h-2 w-2">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-cosmic-cyan opacity-75"></span>
+                        <span id="audio-indicator" class="relative inline-flex rounded-full h-2 w-2 bg-gray-500"></span>
+                    </span>
+                    <span id="audio-text">Ambient: Off</span>
+                </button>
+
+                <button onclick="openAddModal()" class="px-4 py-2 text-xs font-semibold rounded-lg bg-gradient-to-r from-cosmic-blue to-cosmic-purple hover:opacity-90 active:scale-95 transition-all shadow-md shadow-cosmic-purple/10">
+                    + Add Telescope
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 flex flex-col gap-8">
+        
+        <!-- Welcome / Quick Stats Dashboard -->
+        <section class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div class="md:col-span-2 bg-space-900/50 backdrop-blur-md p-6 rounded-2xl border border-gray-800/60 flex flex-col justify-between">
+                <div>
+                    <span class="text-[10px] text-cosmic-cyan font-bold uppercase tracking-widest bg-cosmic-cyan/10 px-2.5 py-1 rounded-full">Curated Directory</span>
+                    <h2 class="text-2xl font-bold mt-2">Explore Human Sight Beyond the Atmosphere</h2>
+                    <p class="text-sm text-gray-400 mt-2 leading-relaxed">
+                        A centralized library linking you to the world's ground-breaking optical, radio, high-energy, and cosmic observatories. Explore science missions, raw imagery portals, and educational initiatives.
+                    </p>
+                </div>
+                <div class="mt-4 flex items-center space-x-3 text-xs text-gray-400">
+                    <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span>All official web links verified</span>
+                </div>
+            </div>
+
+            <!-- Dashboard Stats -->
+            <div class="grid grid-cols-2 gap-4 md:col-span-2">
+                <div class="bg-space-900/50 backdrop-blur-md p-4 rounded-2xl border border-gray-800/60 flex flex-col justify-between">
+                    <span class="text-xs text-gray-400">Total Observatories</span>
+                    <div class="flex items-baseline space-x-2 mt-4">
+                        <span id="stat-total" class="text-3xl font-bold text-white">25</span>
+                        <span class="text-xs text-cosmic-blue">listed</span>
+                    </div>
+                </div>
+                <div class="bg-space-900/50 backdrop-blur-md p-4 rounded-2xl border border-gray-800/60 flex flex-col justify-between">
+                    <span class="text-xs text-gray-400">Space-Based</span>
+                    <div class="flex items-baseline space-x-2 mt-4">
+                        <span id="stat-space" class="text-3xl font-bold text-cosmic-purple">0</span>
+                        <span class="text-xs text-gray-500">orbiting</span>
+                    </div>
+                </div>
+                <div class="bg-space-900/50 backdrop-blur-md p-4 rounded-2xl border border-gray-800/60 flex flex-col justify-between">
+                    <span class="text-xs text-gray-400">Ground-Based</span>
+                    <div class="flex items-baseline space-x-2 mt-4">
+                        <span id="stat-ground" class="text-3xl font-bold text-cosmic-cyan">0</span>
+                        <span class="text-xs text-gray-500">terrestrial</span>
+                    </div>
+                </div>
+                <div class="bg-space-900/50 backdrop-blur-md p-4 rounded-2xl border border-gray-800/60 flex flex-col justify-between">
+                    <span class="text-xs text-gray-400">Active Missions</span>
+                    <div class="flex items-baseline space-x-2 mt-4">
+                        <span id="stat-active" class="text-3xl font-bold text-emerald-400">0</span>
+                        <span class="text-xs text-gray-500">operational</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Filters & Search Toolbar -->
+        <section class="bg-space-900/40 backdrop-blur-md p-4 rounded-2xl border border-gray-800/50 flex flex-col md:flex-row gap-4 items-center justify-between">
+            <!-- Search input -->
+            <div class="relative w-full md:w-96">
+                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                    <svg class="h-5 w-5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                </div>
+                <input id="search-input" type="text" placeholder="Search by name, waveband, location..." class="w-full pl-10 pr-4 py-2.5 bg-space-950/80 border border-gray-850 focus:border-cosmic-blue focus:ring-1 focus:ring-cosmic-blue rounded-xl text-sm placeholder-gray-500 text-white outline-none transition-all">
+            </div>
+
+            <!-- Category Tabs -->
+            <div class="flex flex-wrap gap-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
+                <button onclick="filterCategory('all')" id="tab-all" class="category-tab px-4 py-2 text-xs font-semibold rounded-lg bg-cosmic-blue text-white shadow-md shadow-cosmic-blue/10 transition-all">All Observatories</button>
+                <button onclick="filterCategory('space')" id="tab-space" class="category-tab px-4 py-2 text-xs font-semibold rounded-lg bg-space-950 text-gray-400 border border-gray-850 hover:border-gray-700 transition-all">Space Observatories</button>
+                <button onclick="filterCategory('ground-optical')" id="tab-ground-optical" class="category-tab px-4 py-2 text-xs font-semibold rounded-lg bg-space-950 text-gray-400 border border-gray-850 hover:border-gray-700 transition-all">Ground Optical/IR</button>
+                <button onclick="filterCategory('radio')" id="tab-radio" class="category-tab px-4 py-2 text-xs font-semibold rounded-lg bg-space-950 text-gray-400 border border-gray-850 hover:border-gray-700 transition-all">Radio Telescopes</button>
+                <button onclick="filterCategory('specialized')" id="tab-specialized" class="category-tab px-4 py-2 text-xs font-semibold rounded-lg bg-space-950 text-gray-400 border border-gray-850 hover:border-gray-700 transition-all">Specialized / Other</button>
+            </div>
+        </section>
+
+        <!-- Dynamic Observatory Cards Grid -->
+        <section id="telescope-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Cards populated dynamically via Javascript -->
+        </section>
+
+        <!-- Empty State Container -->
+        <section id="empty-state" class="hidden flex-col items-center justify-center py-16 text-center">
+            <div class="p-4 bg-space-900 rounded-full border border-gray-800 text-gray-600 mb-4">
+                <svg class="w-10 h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+            <h3 class="text-lg font-bold text-gray-300">No Telescopes Found</h3>
+            <p class="text-sm text-gray-500 mt-1">Try expanding your search query or reset the filter categories.</p>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="relative z-10 border-t border-gray-900 bg-space-950/90 py-8 text-center text-xs text-gray-500">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4">
+            <p>© 2026 Cosmic Eye Initiative. Bringing outer space closer to humanity.</p>
+            <div class="flex space-x-4">
+                <a href="https://science.nasa.gov/" target="_blank" class="hover:text-cosmic-cyan transition-all">NASA Science</a>
+                <span>•</span>
+                <a href="https://www.eso.org/" target="_blank" class="hover:text-cosmic-blue transition-all">ESO Portal</a>
+                <span>•</span>
+                <a href="https://www.esa.int/" target="_blank" class="hover:text-cosmic-purple transition-all">ESA Space</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ADD TELESCOPE MODAL -->
+    <div id="add-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-space-950/80 backdrop-blur-md hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-space-900 border border-gray-800 max-w-lg w-full rounded-2xl p-6 shadow-2xl relative">
+            <button onclick="closeAddModal()" class="absolute top-4 right-4 text-gray-500 hover:text-white transition-all">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+            <h3 class="text-xl font-bold bg-clip-text text-transparent bg-cosmic-gradient">Contribute to Database</h3>
+            <p class="text-xs text-gray-400 mt-1">Add a custom telescope dynamically to your view for this session.</p>
+            
+            <form id="add-telescope-form" onsubmit="saveCustomTelescope(event)" class="space-y-4 mt-6">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 mb-1">Telescope Name *</label>
+                        <input type="text" id="add-name" required placeholder="e.g. Hale Telescope" class="w-full px-3 py-2 text-sm bg-space-950 border border-gray-800 rounded-lg text-white focus:outline-none focus:border-cosmic-blue">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 mb-1">Main Website Link *</label>
+                        <input type="url" id="add-url" required placeholder="https://..." class="w-full px-3 py-2 text-sm bg-space-950 border border-gray-800 rounded-lg text-white focus:outline-none focus:border-cosmic-blue">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 mb-1">Category *</label>
+                        <select id="add-category" required class="w-full px-3 py-2 text-sm bg-space-950 border border-gray-800 rounded-lg text-white focus:outline-none focus:border-cosmic-blue">
+                            <option value="space">Space-Based</option>
+                            <option value="ground-optical">Ground Optical/IR</option>
+                            <option value="radio">Radio Telescope</option>
+                            <option value="specialized">Specialized/Other</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 mb-1">Primary Waveband *</label>
+                        <input type="text" id="add-wavelength" required placeholder="e.g. Optical, Infrared" class="w-full px-3 py-2 text-sm bg-space-950 border border-gray-800 rounded-lg text-white focus:outline-none focus:border-cosmic-blue">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 mb-1">Agency / Builder</label>
+                        <input type="text" id="add-agency" placeholder="e.g. NASA, Caltech" class="w-full px-3 py-2 text-sm bg-space-950 border border-gray-800 rounded-lg text-white focus:outline-none focus:border-cosmic-blue">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 mb-1">Status</label>
+                        <select id="add-status" class="w-full px-3 py-2 text-sm bg-space-950 border border-gray-800 rounded-lg text-white focus:outline-none focus:border-cosmic-blue">
+                            <option value="Active">Active</option>
+                            <option value="Retired">Retired</option>
+                            <option value="Construction">Under Construction</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 mb-1">Location / Orbit</label>
+                        <input type="text" id="add-location" placeholder="e.g. L2 Orbit, Chile" class="w-full px-3 py-2 text-sm bg-space-950 border border-gray-800 rounded-lg text-white focus:outline-none focus:border-cosmic-blue">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 mb-1">Launch / First Light Date</label>
+                        <input type="text" id="add-date" placeholder="e.g. 2021, 1948" class="w-full px-3 py-2 text-sm bg-space-950 border border-gray-800 rounded-lg text-white focus:outline-none focus:border-cosmic-blue">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 mb-1">Brief Description</label>
+                    <textarea id="add-desc" rows="3" placeholder="Explain its scientific focus, dimensions, or achievements..." class="w-full px-3 py-2 text-sm bg-space-950 border border-gray-800 rounded-lg text-white focus:outline-none focus:border-cosmic-blue"></textarea>
+                </div>
+
+                <div class="pt-4 flex justify-end space-x-2">
+                    <button type="button" onclick="closeAddModal()" class="px-4 py-2 text-xs font-semibold text-gray-400 bg-transparent hover:bg-space-850 rounded-lg transition-all">Cancel</button>
+                    <button type="submit" class="px-5 py-2 text-xs font-semibold text-white bg-gradient-to-r from-cosmic-blue to-cosmic-purple rounded-lg hover:opacity-90 active:scale-95 transition-all">Save Telescope</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- INFO SHEET MODAL -->
+    <div id="info-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-space-950/80 backdrop-blur-md hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-space-900 border border-gray-800 max-w-lg w-full rounded-2xl p-6 shadow-2xl relative">
+            <button onclick="closeInfoModal()" class="absolute top-4 right-4 text-gray-500 hover:text-white transition-all">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+            <div id="info-content">
+                <!-- Injected via JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN JAVASCRIPT APP LOGIC -->
+    <script>
+        // --- CENTRAL TELESCOPE DATASET ---
+        const initialTelescopes = [
+            {
+                id: "jwst",
+                name: "James Webb Space Telescope",
+                category: "space",
+                wavelength: "Infrared",
+                agency: "NASA / ESA / CSA",
+                status: "Active",
+                location: "Sun-Earth L2 Lagrange Point",
+                date: "Launched: Dec 2021",
+                desc: "The premier space observatory of the decade, designed to Peer back over 13.5 billion years to explore the first galaxies, stars, and exoplanet atmospheres.",
+                url: "https://webb.nasa.gov/"
+            },
+            {
+                id: "hst",
+                name: "Hubble Space Telescope",
+                category: "space",
+                wavelength: "Visible, Ultraviolet, Near-IR",
+                agency: "NASA / ESA",
+                status: "Active",
+                location: "Low Earth Orbit (540 km)",
+                date: "Launched: Apr 1990",
+                desc: "One of history's most revolutionary science instruments, transforming our understanding of cosmic expansion, nebulae, and stellar lifecycles.",
+                url: "https://science.nasa.gov/mission/hubble/"
+            },
+            {
+                id: "vlt",
+                name: "Very Large Telescope (VLT)",
+                category: "ground-optical",
+                wavelength: "Visible, Infrared",
+                agency: "European Southern Observatory",
+                status: "Active",
+                location: "Cerro Paranal, Chile",
+                date: "First Light: 1998",
+                desc: "A flagship array of four individual 8.2m telescopes. It can operate in interferometric mode (VLTI) to achieve extreme angular resolution.",
+                url: "https://www.eso.org/public/teles-instr/paranal-observatory/vlt/"
+            },
+            {
+                id: "alma",
+                name: "Atacama Large Millimeter Array",
+                category: "radio",
+                wavelength: "Millimeter & Submillimeter",
+                agency: "ESO / NSF / NAOJ",
+                status: "Active",
+                location: "Chajnantor Plateau (5000m), Chile",
+                date: "Inaugurated: 2013",
+                desc: "66 high-precision antennas acting as a giant interferometer to probe cosmic dust, protoplanetary disks, and early galaxies in cold wavelengths.",
+                url: "https://www.almaobservatory.org/"
+            },
+            {
+                id: "fast",
+                name: "Five-hundred-meter Spherical Radio Telescope",
+                category: "radio",
+                wavelength: "Radio (Decimeter to Centimeter)",
+                agency: "NAOC (China)",
+                status: "Active",
+                location: "Pingtang County, Guizhou, China",
+                date: "First Light: 2016",
+                desc: "The world's largest filled-aperture single-dish radio telescope, constructed inside a natural karst sinkhole.",
+                url: "https://fast.bao.ac.cn/"
+            },
+            {
+                id: "keck",
+                name: "W. M. Keck Observatory",
+                category: "ground-optical",
+                wavelength: "Optical, Near-Infrared",
+                agency: "Caltech / UC / NASA",
+                status: "Active",
+                location: "Mauna Kea (4200m), Hawaii, USA",
+                date: "First Light: 1993 / 1996",
+                desc: "Twin 10-meter telescopes featuring pioneering segmented mirrors, delivering spectacular imaging with advanced adaptive optics.",
+                url: "https://www.keckobservatory.org/"
+            },
+            {
+                id: "chandra",
+                name: "Chandra X-ray Observatory",
+                category: "space",
+                wavelength: "X-ray",
+                agency: "NASA / Smithsonian",
+                status: "Active",
+                location: "Highly Elliptical Earth Orbit",
+                date: "Launched: Jul 1999",
+                desc: "A space telescope optimized to capture high-energy phenomena, such as supermassive black holes, supernova remnants, and galaxy clusters.",
+                url: "https://chandra.harvard.edu/"
+            },
+            {
+                id: "vla",
+                name: "Karl G. Jansky Very Large Array",
+                category: "radio",
+                wavelength: "Radio Waves",
+                agency: "NRAO (USA)",
+                status: "Active",
+                location: "Plains of San Agustin, New Mexico, USA",
+                date: "Completed: 1980",
+                desc: "A legendary array consisting of 27 movable radio antennas in a Y-shaped layout, providing exceptional spatial resolution for deep radio astronomy.",
+                url: "https://public.nrao.edu/telescopes/vla/"
+            },
+            {
+                id: "ligo",
+                name: "LIGO Laser Interferometer",
+                category: "specialized",
+                wavelength: "Gravitational Waves",
+                agency: "Caltech / MIT / NSF",
+                status: "Active",
+                location: "Hanford, WA & Livingston, LA, USA",
+                date: "First Detection: 2015",
+                desc: "Twin 4-kilometer laser interferometers designed to detect ultra-faint gravitational ripples passing through Earth from black hole collisions.",
+                url: "https://www.ligo.caltech.edu/"
+            },
+            {
+                id: "rubin",
+                name: "Vera C. Rubin Observatory",
+                category: "ground-optical",
+                wavelength: "Visible Light (Legacy Survey of Space & Time)",
+                agency: "NSF / DOE / SLAC",
+                status: "Construction",
+                location: "Cerro Pachón, Chile",
+                date: "First Light Est: 2026/2027",
+                desc: "An 8.4-meter wide-field telescope designed to survey the entire Southern sky every few nights, creating a massive cinematic cosmic map.",
+                url: "https://www.lsst.org/"
+            },
+            {
+                id: "eelt",
+                name: "Extremely Large Telescope (ELT)",
+                category: "ground-optical",
+                wavelength: "Optical, Near & Mid-Infrared",
+                agency: "European Southern Observatory",
+                status: "Construction",
+                location: "Cerro Armazones, Chile",
+                date: "First Light Est: 2028",
+                desc: "The world's largest optical/near-infrared telescope under development, featuring a giant 39-meter primary segmented mirror.",
+                url: "https://elt.eso.org/"
+            },
+            {
+                id: "icecube",
+                name: "IceCube Neutrino Observatory",
+                category: "specialized",
+                wavelength: "High-Energy Neutrinos",
+                agency: "NSF / International",
+                status: "Active",
+                location: "Amundsen-Scott South Pole Station",
+                date: "Completed: 2010",
+                desc: "A giant detector consisting of thousands of optical sensors embedded deep under Antarctic ice, tracking mysterious cosmic neutrinos.",
+                url: "https://icecube.wisc.edu/"
+            },
+            {
+                id: "euclid",
+                name: "Euclid Space Telescope",
+                category: "space",
+                wavelength: "Visible, Near-Infrared",
+                agency: "ESA / NASA",
+                status: "Active",
+                location: "Sun-Earth L2 Lagrange Point",
+                date: "Launched: Jul 2023",
+                desc: "Designed to explore dark matter and dark energy, Euclid maps billions of galaxies across 10 billion light-years to model the expanding cosmos.",
+                url: "https://www.esa.int/Science_Exploration/Space_Science/Euclid"
+            },
+            {
+                id: "chime",
+                name: "CHIME Radio Telescope",
+                category: "radio",
+                wavelength: "Radio (400 to 800 MHz)",
+                agency: "Canada / NRC / Universities",
+                status: "Active",
+                location: "Okanagan Valley, BC, Canada",
+                date: "Inaugurated: 2017",
+                desc: "An innovative cylinder-shaped transit radio telescope with no moving parts, leading the world in detecting Fast Radio Bursts (FRBs).",
+                url: "https://chime-experiment.ca/"
+            },
+            {
+                id: "arecibo",
+                name: "Arecibo Observatory",
+                category: "radio",
+                wavelength: "Radio, Radar",
+                agency: "NSF / SRI / USRA",
+                status: "Retired",
+                location: "Arecibo, Puerto Rico",
+                date: "Active: 1963 - 2020",
+                desc: "For decades the world's premier active planetary radar and radio dish. Famously collapsed in 2020 but remains a legendary symbol of space search.",
+                url: "https://www.naic.edu/"
+            }
+        ];
+
+        // Retrieve local storage if present, otherwise initialize
+        let telescopes = [...initialTelescopes];
+        const savedData = localStorage.getItem('custom_telescopes');
+        if (savedData) {
+            try {
+                const parsed = JSON.parse(savedData);
+                telescopes = [...initialTelescopes, ...parsed];
+            } catch (e) {
+                console.error("Error reading saved data, resetting to defaults.");
+            }
+        }
+
+        let currentCategory = 'all';
+        let searchQuery = '';
+
+        // --- RENDER PORTFOLIO / CARDS ---
+        function renderTelescopes() {
+            const grid = document.getElementById('telescope-grid');
+            const emptyState = document.getElementById('empty-state');
+            grid.innerHTML = '';
+
+            const filtered = telescopes.filter(item => {
+                // Category Filter
+                const categoryMatch = (currentCategory === 'all' || item.category === currentCategory);
+                
+                // Search query filter (matches name, agency, location, waveband, description)
+                const searchLower = searchQuery.toLowerCase();
+                const searchMatch = !searchQuery || 
+                    item.name.toLowerCase().includes(searchLower) ||
+                    item.wavelength.toLowerCase().includes(searchLower) ||
+                    item.agency.toLowerCase().includes(searchLower) ||
+                    item.location.toLowerCase().includes(searchLower) ||
+                    item.desc.toLowerCase().includes(searchLower);
+
+                return categoryMatch && searchMatch;
+            });
+
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+                emptyState.classList.add('flex');
+            } else {
+                emptyState.classList.add('hidden');
+                emptyState.classList.remove('flex');
+                
+                filtered.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = "telescope-card bg-space-900/40 backdrop-blur-md rounded-2xl p-5 border border-gray-900/80 flex flex-col justify-between";
+                    
+                    // Status Badge Style
+                    let statusBadgeClass = "bg-emerald-500/10 text-emerald-400";
+                    if (item.status === 'Retired') {
+                        statusBadgeClass = "bg-red-500/10 text-red-400";
+                    } else if (item.status === 'Construction') {
+                        statusBadgeClass = "bg-amber-500/10 text-amber-400";
+                    }
+
+                    // Category Banner Graphic Style
+                    let wavebandIconColor = "text-cosmic-cyan";
+                    if (item.category === 'space') wavebandIconColor = "text-cosmic-purple";
+                    if (item.category === 'radio') wavebandIconColor = "text-cosmic-cyan";
+                    if (item.category === 'specialized') wavebandIconColor = "text-cosmic-gold";
+
+                    card.innerHTML = `
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-[10px] uppercase tracking-wider font-bold ${wavebandIconColor} bg-space-950 px-2 py-0.5 rounded-md border border-gray-800/40">
+                                    ${item.category.toUpperCase().replace('-', ' ')}
+                                </span>
+                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${statusBadgeClass}">
+                                    ${item.status}
+                                </span>
+                            </div>
+                            
+                            <h4 class="text-lg font-bold text-white group-hover:text-cosmic-cyan transition-all">${item.name}</h4>
+                            <p class="text-xs text-gray-400 font-medium mt-1">${item.agency}</p>
+                            
+                            <p class="text-xs text-gray-300 mt-3.5 line-clamp-3 leading-relaxed">${item.desc}</p>
+                            
+                            <!-- Key Stats List -->
+                            <div class="grid grid-cols-2 gap-2 mt-5 pt-4 border-t border-gray-800/60 text-[11px] text-gray-400">
+                                <div>
+                                    <span class="block text-[9px] uppercase tracking-wider text-gray-500">Spectral Band</span>
+                                    <span class="font-medium text-gray-200">${item.wavelength}</span>
+                                </div>
+                                <div>
+                                    <span class="block text-[9px] uppercase tracking-wider text-gray-500">Location</span>
+                                    <span class="font-medium text-gray-200 truncate block" title="${item.location}">${item.location}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between gap-2 mt-6 pt-3 border-t border-gray-900/80">
+                            <button onclick="openInfoModal('${item.id}')" class="text-xs font-semibold text-cosmic-cyan hover:text-white flex items-center space-x-1.5 transition-all">
+                                <span>Overview Specs</span>
+                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                            </button>
+                            <a href="${item.url}" target="_blank" class="px-3.5 py-1.5 text-xs font-semibold bg-space-950 hover:bg-space-850 rounded-lg border border-gray-800 hover:border-gray-700 hover:text-white transition-all flex items-center space-x-1">
+                                <span>Official Site</span>
+                                <svg class="w-3 h-3 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                                </svg>
+                            </a>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+            }
+
+            // Update stats counter
+            document.getElementById('stat-total').innerText = telescopes.length;
+            document.getElementById('stat-space').innerText = telescopes.filter(t => t.category === 'space').length;
+            document.getElementById('stat-ground').innerText = telescopes.filter(t => t.category === 'ground-optical' || t.category === 'radio').length;
+            document.getElementById('stat-active').innerText = telescopes.filter(t => t.status === 'Active').length;
+        }
+
+        // --- SEARCH & CATEGORY FILTER ACTIONS ---
+        function filterCategory(cat) {
+            currentCategory = cat;
+            
+            // Remove active classes from all tabs
+            document.querySelectorAll('.category-tab').forEach(tab => {
+                tab.className = "category-tab px-4 py-2 text-xs font-semibold rounded-lg bg-space-950 text-gray-400 border border-gray-850 hover:border-gray-700 transition-all";
+            });
+
+            // Add active class to selected tab
+            const activeTab = document.getElementById(`tab-${cat}`);
+            if (activeTab) {
+                activeTab.className = "category-tab px-4 py-2 text-xs font-semibold rounded-lg bg-cosmic-blue text-white shadow-md shadow-cosmic-blue/10 transition-all";
+            }
+
+            renderTelescopes();
+        }
+
+        // Handle Search Inputs
+        document.getElementById('search-input').addEventListener('input', (e) => {
+            searchQuery = e.target.value;
+            renderTelescopes();
+        });
+
+        // --- ADD TELESCOPE SYSTEM ---
+        function openAddModal() {
+            const modal = document.getElementById('add-modal');
+            modal.classList.remove('hidden');
+            setTimeout(() => modal.classList.remove('opacity-0'), 10);
+        }
+
+        function closeAddModal() {
+            const modal = document.getElementById('add-modal');
+            modal.classList.add('opacity-0');
+            setTimeout(() => modal.classList.add('hidden'), 300);
+            document.getElementById('add-telescope-form').reset();
+        }
+
+        function saveCustomTelescope(e) {
+            e.preventDefault();
+            
+            const newTelescope = {
+                id: 'custom-' + Date.now(),
+                name: document.getElementById('add-name').value,
+                url: document.getElementById('add-url').value,
+                category: document.getElementById('add-category').value,
+                wavelength: document.getElementById('add-wavelength').value,
+                agency: document.getElementById('add-agency').value || 'Unspecified Org',
+                status: document.getElementById('add-status').value,
+                location: document.getElementById('add-location').value || 'Terrestrial',
+                date: document.getElementById('add-date').value ? `Date: ${document.getElementById('add-date').value}` : 'Active',
+                desc: document.getElementById('add-desc').value || 'User contributed observatory description.'
+            };
+
+            // Retrieve from storage, push, and save
+            const stored = localStorage.getItem('custom_telescopes');
+            let storedArr = [];
+            if (stored) {
+                try {
+                    storedArr = JSON.parse(stored);
+                } catch(err) {
+                    storedArr = [];
+                }
+            }
+            storedArr.push(newTelescope);
+            localStorage.setItem('custom_telescopes', JSON.stringify(storedArr));
+
+            // Add to current session runtime and render
+            telescopes.push(newTelescope);
+            renderTelescopes();
+            closeAddModal();
+        }
+
+        // --- OVERVIEW SPECS MODAL ---
+        function openInfoModal(id) {
+            const telescope = telescopes.find(t => t.id === id);
+            if (!telescope) return;
+
+            const modal = document.getElementById('info-modal');
+            const content = document.getElementById('info-content');
+
+            content.innerHTML = `
+                <div class="flex items-center space-x-2.5 mb-2">
+                    <span class="text-[9px] font-bold uppercase tracking-widest text-cosmic-cyan bg-cosmic-cyan/10 px-2.5 py-1 rounded-full">
+                        ${telescope.category.replace('-', ' ')}
+                    </span>
+                    <span class="text-[9px] font-bold uppercase tracking-widest text-gray-300 bg-space-950 border border-gray-800 px-2 py-0.5 rounded-full">
+                        ${telescope.status}
+                    </span>
+                </div>
+                
+                <h2 class="text-2xl font-bold text-white mt-1">${telescope.name}</h2>
+                <p class="text-xs text-cosmic-blue font-semibold mt-0.5">${telescope.agency}</p>
+                
+                <div class="mt-6 space-y-4">
+                    <div class="p-3.5 bg-space-950/80 rounded-xl border border-gray-850">
+                        <span class="text-[10px] uppercase font-bold text-gray-500 tracking-wider">Mission Overview</span>
+                        <p class="text-sm text-gray-300 mt-1 leading-relaxed">${telescope.desc}</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 text-xs">
+                        <div class="p-3 bg-space-950/60 rounded-xl border border-gray-900">
+                            <span class="block text-[9px] uppercase font-bold text-gray-500">Spectral Coverage</span>
+                            <span class="font-medium text-white block mt-1">${telescope.wavelength}</span>
+                        </div>
+                        <div class="p-3 bg-space-950/60 rounded-xl border border-gray-900">
+                            <span class="block text-[9px] uppercase font-bold text-gray-500">Operation Venue</span>
+                            <span class="font-medium text-white block mt-1 truncate" title="${telescope.location}">${telescope.location}</span>
+                        </div>
+                        <div class="p-3 bg-space-950/60 rounded-xl border border-gray-900">
+                            <span class="block text-[9px] uppercase font-bold text-gray-500">Timeline</span>
+                            <span class="font-medium text-white block mt-1">${telescope.date}</span>
+                        </div>
+                        <div class="p-3 bg-space-950/60 rounded-xl border border-gray-900">
+                            <span class="block text-[9px] uppercase font-bold text-gray-500">Official Portal</span>
+                            <a href="${telescope.url}" target="_blank" class="text-cosmic-cyan hover:underline font-medium block mt-1 truncate">Visit Webpage &rarr;</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6 pt-4 border-t border-gray-800 flex justify-end">
+                    <button onclick="closeInfoModal()" class="px-5 py-2 text-xs font-semibold text-white bg-space-950 hover:bg-space-850 rounded-lg border border-gray-800 transition-all">
+                        Close Overview
+                    </button>
+                </div>
+            `;
+
+            modal.classList.remove('hidden');
+            setTimeout(() => modal.classList.remove('opacity-0'), 10);
+        }
+
+        function closeInfoModal() {
+            const modal = document.getElementById('info-modal');
+            modal.classList.add('opacity-0');
+            setTimeout(() => modal.classList.add('hidden'), 300);
+        }
+
+        // --- COSMIC BACKGROUND STARFIELD GENERATOR ---
+        const canvas = document.getElementById('starfield');
+        const ctx = canvas.getContext('2d');
+        let stars = [];
+
+        function initStars() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            stars = [];
+            const starCount = Math.floor((canvas.width * canvas.height) / 4500); // Dynamic density
+            
+            for (let i = 0; i < starCount; i++) {
+                stars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    radius: Math.random() * 1.3,
+                    alpha: Math.random(),
+                    speed: 0.05 + Math.random() * 0.15
+                });
+            }
+        }
+
+        function animateStars() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#030712';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            stars.forEach(star => {
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${star.alpha})`;
+                ctx.fill();
+                ctx.restore();
+
+                // Slow downward/diagonal drift
+                star.y += star.speed;
+                if (star.y > canvas.height) {
+                    star.y = 0;
+                    star.x = Math.random() * canvas.width;
+                }
+            });
+
+            requestAnimationFrame(animateStars);
+        }
+
+        window.addEventListener('resize', () => {
+            initStars();
+        });
+
+
+        // --- AMBIENT SPACECRAFT AUDIO SYNTHESIZER ---
+        // Generates an elegant, non-intrusive soundscape hum using the Web Audio API
+        let audioCtx = null;
+        let ambientGain = null;
+        let isPlaying = false;
+
+        function startAmbientHum() {
+            try {
+                // Initialize context
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+
+                // Create primary oscillators for complex sub-bass hum
+                const osc1 = audioCtx.createOscillator();
+                const osc2 = audioCtx.createOscillator();
+                const filter = audioCtx.createBiquadFilter();
+                ambientGain = audioCtx.createGain();
+
+                // Frequency Setup
+                osc1.type = 'sawtooth';
+                osc1.frequency.setValueAtTime(55, audioCtx.currentTime); // Low A hum
+                
+                osc2.type = 'sine';
+                osc2.frequency.setValueAtTime(110, audioCtx.currentTime); // Octave harmonizer
+
+                // Lowpass filter to muffle and make it a warm spaceship rumble
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(150, audioCtx.currentTime);
+                filter.Q.setValueAtTime(1, audioCtx.currentTime);
+
+                // Set soft, low volume
+                ambientGain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+
+                // Connections
+                osc1.connect(filter);
+                osc2.connect(filter);
+                filter.connect(ambientGain);
+                ambientGain.connect(audioCtx.destination);
+
+                // Start
+                osc1.start();
+                osc2.start();
+
+                isPlaying = true;
+                updateAudioUI(true);
+            } catch (error) {
+                console.error("Web Audio API not supported on this browser.", error);
+            }
+        }
+
+        function stopAmbientHum() {
+            if (audioCtx) {
+                audioCtx.close().then(() => {
+                    audioCtx = null;
+                    isPlaying = false;
+                    updateAudioUI(false);
+                });
+            }
+        }
+
+        function updateAudioUI(playing) {
+            const indicator = document.getElementById('audio-indicator');
+            const text = document.getElementById('audio-text');
+            if (playing) {
+                indicator.className = "relative inline-flex rounded-full h-2 w-2 bg-cosmic-cyan";
+                text.innerText = "Ambient: On";
+            } else {
+                indicator.className = "relative inline-flex rounded-full h-2 w-2 bg-gray-500";
+                text.innerText = "Ambient: Off";
+            }
+        }
+
+        document.getElementById('ambient-toggle').addEventListener('click', () => {
+            if (!isPlaying) {
+                startAmbientHum();
+            } else {
+                stopAmbientHum();
+            }
+        });
+
+        // Initialize App on window ready
+        window.onload = function() {
+            initStars();
+            animateStars();
+            renderTelescopes();
+        };
+    </script>
+</body>
+</html>
