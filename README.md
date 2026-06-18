@@ -1,4 +1,4 @@
-# Cosmic Eye
+# TelescopeCat
 
 A single-page telescope directory website.
 
